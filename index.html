@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>When Strangers Stumble - Interactive Book</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/turn.js/4.1.0/turn.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:wght@700;800&family=Montserrat:wght@300;400;500&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Montserrat', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background 0.5s ease;
+        }
+        
+        body.dark-mode {
+            background: linear-gradient(135deg, #232526 0%, #414345 100%);
+        }
+        
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: center;
+        }
+        
+        .book-wrapper {
+            position: relative;
+            width: 800px;
+            height: 560px;
+            filter: drop-shadow(0 15px 25px rgba(0,0,0,0.3));
+            transform-style: preserve-3d;
+            perspective: 1500px;
+        }
+        
+        .book-cover {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            cursor: pointer;
+            border-radius: 8px 4px 4px 8px;
+            overflow: hidden;
+            transform-origin: left center;
+            transition: transform 1.2s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            transform-style: preserve-3d;
+        }
+        
+        .book-cover.open {
+            transform: rotateY(-180deg);
+        }
+        
+        .cover-design {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            text-align: center;
+            color: white;
+            backface-visibility: hidden;
+        }
+        
+        .cover-design::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://www.transparenttextures.com/patterns/45-degree-fabric-light.png');
+            opacity: 0.1;
+        }
+        
+        .cover-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            letter-spacing: 1px;
+        }
+        
+        .cover-subtitle {
+            font-family: 'Crimson Text', serif;
+            font-size: 1.8rem;
+            font-style: italic;
+            margin-bottom: 30px;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+        
+        .cover-author {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.3rem;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+            font-weight: 300;
+        }
+        
+        .cover-image {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            border: 3px solid rgba(255,255,255,0.3);
+            overflow: hidden;
+        }
+        
+        .cover-image-inner {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff9a9e 0%, #fad0c4 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 4rem;
+            color: white;
+        }
+        
+        .cover-tagline {
+            font-family: 'Crimson Text', serif;
+            font-size: 1.2rem;
+            max-width: 500px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+        
+        .cover-button {
+            background: rgba(255,255,255,0.2);
+            border: 2px solid white;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+        
+        .cover-button:hover {
+            background: white;
+            color: #6a11cb;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .pages-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.5s ease 0.8s;
+        }
+        
+        .pages-container.open {
+            opacity: 1;
+        }
+        
+        .pages {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+        }
+        
+        .page {
+            background-color: #f8f5e6;
+            background-image: url("https://www.toptal.com/designers/subtlepatterns/uploads/paper.png");
+            padding: 40px;
+            overflow: hidden;
+            position: relative;
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+        
+        body.dark-mode .page {
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+            background-image: none;
+        }
+        
+        .pages-content {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .content-inner {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .page h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.2rem;
+            color: #2c1810;
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #c9a87a;
+            font-weight: 700;
+            transition: color 0.5s ease, border-color 0.5s ease;
+        }
+        
+        body.dark-mode .page h1 {
+            color: #f5f5f5;
+            border-bottom-color: #777;
+        }
+        
+        .page h2 {
+            font-size: 1.5rem;
+            color: #2c1810;
+            margin: 20px 0 10px;
+            font-weight: 600;
+            transition: color 0.5s ease;
+        }
+        
+        body.dark-mode .page h2 {
+            color: #f5f5f5;
+        }
+        
+        .text {
+            flex: 1;
+            font-size: 1.1rem;
+            line-height: 1.7;
+            color: #333;
+            text-align: justify;
+            font-family: 'Crimson Text', serif;
+            transition: color 0.5s ease;
+        }
+        
+        body.dark-mode .text {
+            color: #e0e0e0;
+        }
+        
+        .text p {
+            margin-bottom: 16px;
+            text-indent: 1.5em;
+        }
+        
+        .chapter-begin::first-letter {
+            font-size: 3.5rem;
+            float: left;
+            line-height: 0.8;
+            margin-right: 8px;
+            margin-top: 5px;
+            color: #8b4513;
+            font-weight: bold;
+            font-family: 'Playfair Display', serif;
+            transition: color 0.5s ease;
+        }
+        
+        body.dark-mode .chapter-begin::first-letter {
+            color: #d4af37;
+        }
+        
+        /* Theme toggle */
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #6a11cb;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            z-index: 30;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .theme-toggle:hover {
+            background: #2575fc;
+        }
+        
+        /* Responsive design */
+        @media (max-width: 900px) {
+            .book-wrapper {
+                width: 600px;
+                height: 420px;
+            }
+            
+            .page {
+                padding: 30px;
+            }
+            
+            .page h1 {
+                font-size: 1.8rem;
+            }
+            
+            .text {
+                font-size: 1rem;
+            }
+            
+            .cover-title {
+                font-size: 2.8rem;
+            }
+            
+            .cover-subtitle {
+                font-size: 1.5rem;
+            }
+            
+            .cover-author {
+                font-size: 1.1rem;
+            }
+            
+            .cover-image {
+                width: 150px;
+                height: 150px;
+            }
+            
+            .cover-image-inner {
+                width: 130px;
+                height: 130px;
+                font-size: 3rem;
+            }
+        }
+        
+        @media (max-width: 650px) {
+            .book-wrapper {
+                width: 400px;
+                height: 280px;
+            }
+            
+            .page {
+                padding: 20px;
+            }
+            
+            .page h1 {
+                font-size: 1.4rem;
+            }
+            
+            .text {
+                font-size: 0.85rem;
+                line-height: 1.5;
+            }
+            
+            .cover-title {
+                font-size: 2rem;
+            }
+            
+            .cover-subtitle {
+                font-size: 1.1rem;
+            }
+            
+            .cover-author {
+                font-size: 0.9rem;
+            }
+            
+            .cover-image {
+                width: 100px;
+                height: 100px;
+                margin-bottom: 15px;
+            }
+            
+            .cover-image-inner {
+                width: 80px;
+                height: 80px;
+                font-size: 2rem;
+            }
+            
+            .cover-tagline {
+                font-size: 0.9rem;
+                margin-bottom: 15px;
+            }
+        }
+        
+        /* Page turning instructions */
+        .page-turn-instructions {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: #666;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.9rem;
+            transition: color 0.5s ease;
+        }
+        
+        body.dark-mode .page-turn-instructions {
+            color: #aaa;
+        }
+        
+        /* Close button */
+        .close-book {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(106, 17, 203, 0.8);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            z-index: 30;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .close-book.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .close-book:hover {
+            background: rgba(37, 117, 252, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" id="themeToggle">🌙 Dark Mode</button>
+    <button class="close-book" id="closeBook">Close Book</button>
+    
+    <div class="container">
+        <div class="book-wrapper">
+            <div class="book-cover" id="bookCover">
+                <div class="cover-design">
+                    <h1 class="cover-title">WHEN STRANGERS STUMBLE</h1>
+                    <h2 class="cover-subtitle">A Romantic Comedy Novella</h2>
+                    <p class="cover-author">For My Cutie</p>
+                    
+                    <div class="cover-image">
+                        <div class="cover-image-inner">💕</div>
+                    </div>
+                    
+                    <p class="cover-tagline">Sometimes the best love stories begin with the worst first impressions...</p>
+                    
+                    <button class="cover-button" id="openBook">Open Book</button>
+                </div>
+            </div>
+            
+            <div class="pages-container" id="pagesContainer">
+                <div class="pages" id="pages">
+                    <!-- Cover Page -->
+                    <div class="page page-num-1">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>When Strangers Stumble</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">Emma's solo vacation was supposed to be her declaration of independence. A chance to prove she could be spontaneous without a five-point itinerary. But when a clumsy, handsome stranger spills coffee all over her white linen pants at the airport, her carefully planned trip takes an unexpected turn.</p>
+                                    <p>Alex, a photography student seeking inspiration, never expected to literally stumble into someone like Emma. With his charming clumsiness and her witty sarcasm, they're an unlikely pair forced together by a double-booked Airbnb with only one bed.</p>
+                                    <p>What follows is a week of forced proximity, awkward moments, and the Great Wall of Pillows. As they navigate hiking mishaps, local adventures, and undeniable chemistry, both discover that sometimes the best journeys are the ones you never planned.</p>
+                                    <p style="text-align: center; margin-top: 30px; font-style: italic;">"The best mistake of my life" - Alex</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 1 -->
+                    <div class="page page-num-2">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 1: Terminal Chaos</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">The airport was a special kind of purgatory, Emma decided. A brightly lit, overly air-conditioned limbo where hope went to die slowly, one delayed flight announcement at a time. She clutched her boarding pass for Flight 428 to Cedar Lake like a talisman. This trip was her declaration of independence.</p>
+                                    <p>Her first mistake was thinking a "quick coffee" was possible. Her second mistake was wearing white linen pants.</p>
+                                    <p>She was maneuvering through a sea of slow-walking travelers when a force of nature disguised as a man in a rumpled blue shirt collided with her. The impact was swift, messy, and accompanied by a hot, wet sensation spreading across her thigh.</p>
+                                    <p>Time froze. Emma looked down. A dark brown stain was blooming across the pristine fabric of her pants.</p>
+                                    <p>"Oh, man. Oh, no. I am so, so sorry!"</p>
+                                    <p>She looked up. The force of nature had a face. A very handsome, currently horrified face, with disheveled brown hair and warm, hazel eyes wide with alarm. He was holding an empty coffee cup, its lid suspiciously absent.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-3">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 1 (Continued)</h1>
+                                <div class="text">
+                                    <p>"Did you just... de-lid your coffee to throw it at me?" Emma asked, her voice dangerously calm.</p>
+                                    <p>"No! I mean, yes, the lid came off, but I didn't throw it. I tripped. I always trip," he said, running a hand through his hair in a gesture of pure panic. "It was a double-shot oat milk latte. I'm really, really sorry."</p>
+                                    <p>"It's oat milk," Emma repeated flatly, dabbing at the stain with a napkin he frantically procured from his pocket. "Fantastic. That'll smell great in six hours."</p>
+                                    <p>"I'll buy you a new pair. I'll buy you ten pairs. I'm Alex, by the way."</p>
+                                    <p>"Right now," Emma said, slinging her backpack over her shoulder with a huff, "I'm going to the bathroom to try and perform a miracle. And you're going to work on your spatial awareness."</p>
+                                    <p>She didn't wait for a response, marching towards the restrooms as the final boarding call for Flight 428 echoed through the terminal.</p>
+                                    <p><em>So much for a peaceful, elegant start,</em> she thought, scowling at the coffee-scented stain. <em>And of course, he had to be cute. The universe is a cruel, ironic jokester.</em></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 2 -->
+                    <div class="page page-num-4">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 2: Cramped Quarters</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">The miracle in the bathroom had been, at best, minor. The stain was now a damp, sticky patch. Emma boarded the plane last, found her window seat, and hoped to hide from the world.</p>
+                                    <p>She was pulling out her novel when a familiar, dreaded voice sounded from the aisle. "No. Way."</p>
+                                    <p>She looked up. It was him. Coffee Catastrophe Alex. He was looking at his boarding pass, then at the seat number, then at her, with pure disbelief.</p>
+                                    <p>"You have got to be kidding me," Emma muttered.</p>
+                                    <p>"This is... a coincidence," Alex said, a hesitant smile playing on his lips as he hoisted his duffel bag into the overhead bin. "Or fate's really testing your sense of humor."</p>
+                                    <p>"Or it's a punishment for a past life sin," Emma retorted, but the edge had softened. The absurdity was starting to override her irritation.</p>
+                                    <p>He squeezed into the middle seat beside her, his broad shoulders inadvertently brushing against hers. "I'm really sorry about your pants. Again."</p>
+                                    <p>"It's fine," she said, the socially required response. "They were... overly ambitious for air travel anyway."</p>
+                                    <p>He laughed, a warm, genuine sound. "Well, for what it's worth, I'm Alex. Officially. And I promise I don't make a habit of assaulting strangers with beverages."</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-5">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 2 (Continued)</h1>
+                                <div class="text">
+                                    <p>"Emma," she relented. "And I believe you. Mostly."</p>
+                                    <p>The plane began to taxi, and Alex immediately gripped the armrests, his knuckles white. Emma noticed. "Nervous flier?"</p>
+                                    <p>"Terrified," he admitted without shame. "It's the whole defying-physics thing."</p>
+                                    <p>As the plane lifted off, he let out a slow, controlled breath. To her own surprise, Emma felt a flicker of sympathy. He was a mess, but an oddly charming one.</p>
+                                    <p>"So, Emma," Alex said, once they reached cruising altitude. "What brings you to Cedar Lake? Running from the law?"</p>
+                                    <p>"Something like that. Just a solo vacation. Needed to prove I can do my own thing."</p>
+                                    <p>"Ah, an adventurer. I'm there to take photos. I'm a photography student, hoping a week of 'rustic solitude' will spark some creativity. Which so far has been sparked only in the form of a very creative coffee stain."</p>
+                                    <p>Emma laughed, a real, unforced laugh this time. <em>He's funny,</em> she admitted. <em>And he has nice eyes.</em></p>
+                                    <p><em>She laughed,</em> Alex thought, his internal monologue doing a small victory dance. <em>Okay, we're back on track.</em></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 3 -->
+                    <div class="page page-num-6">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 3: Key Confusion</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">Silence hung in the loft, thick and heavy. The only sound was the distant hoot of an owl.</p>
+                                    <p>Emma was the first to speak, her voice tight. "This can't be happening. I booked this months ago."</p>
+                                    <p>"Same," Alex said, running a hand through his already disheveled hair. "I confirmed the dates just last week. There was no mention of a double-booking."</p>
+                                    <p>"Okay, don't panic," Emma said, mostly to herself. She opened her Airbnb app, her fingers flying across the screen. "I'm messaging the host. This has to be a mistake they can fix."</p>
+                                    <p>Alex was doing the same. "Yeah, me too. Maybe there's a hotel in town?"</p>
+                                    <p>A quick search on Emma's phone revealed the grim truth. "The nearest hotel is 45 minutes away. And there's no shuttle back until tomorrow." Her heart sank. The cozy cabin had suddenly become a prison of awkwardness.</p>
+                                    <p>They stood there, two islands of frustration in a sea of pine-scented air. After a few minutes, both their phones buzzed almost simultaneously.</p>
+                                    <p>Emma read the message aloud, her voice flat. "<em>Dear Guest, I am so terribly sorry for the massive error in my booking calendar. It appears a glitch double-booked the property. There are no other rentals available in Cedar Lake at this time. As a full refund for your entire stay, could I trouble you to please share the cabin? It is a king-sized bed, and I can have fresh linens delivered for a pull-out couch if you can find one? Again, my deepest apologies. - Brenda, the Host.</em>"</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-7">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 3 (Continued)</h1>
+                                <div class="text">
+                                    <p>"She suggested we <em>share the bed</em>?" Alex's voice cracked on the last word. "And 'find a pull-out couch'? What does that mean?"</p>
+                                    <p>"It means she has no idea what she's doing, and we're stranded," Emma snapped, the last of her patience evaporating. She paced the small loft. "This is a disaster. A complete and utter disaster."</p>
+                                    <p>"Look," Alex said, holding up his hands in a placating gesture. "I know this is... less than ideal. But we're both adults, right? We survived a plane ride and a shuttle without killing each other. We can figure this out for one night. Tomorrow, we can... I don't know, draw straws for who has to leave."</p>
+                                    <p>Emma stopped pacing and looked at him. He looked genuinely apologetic and just as stranded as she felt. The anger seeped out of her, replaced by a weary resignation. He was right. They had no other choice.</p>
+                                    <p>"Fine," she sighed, the fight leaving her. "One night. But we are building a wall."</p>
+                                    <p>"A wall?"</p>
+                                    <p>"A wall of pillows. A fortress of solitude. A great, big, fluffy Berlin Wall right down the middle of that bed."</p>
+                                    <p>A slow grin spread across Alex's face. "The Great Wall of Pillows. I like it. I'm in."</p>
+                                    <p>The tension broke. They managed a shaky, tentative smile.</p>
+                                    <p>"Okay then," Emma said, pointing a finger at him. "You take the left side of the bed. I call the right. And you stay on your side."</p>
+                                    <p>"Scout's honor," Alex said, placing a hand over his heart. "I will not cross the Pillow Frontier."</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 4 -->
+                    <div class="page page-num-8">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 4: The Great Wall of Pillows</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">An hour later, the Great Wall of Pillows was a masterpiece of defensive engineering. Every cushion from the living room sofa, every throw pillow adorned with generic floral patterns, and even a few folded blankets were stacked in a precarious but impressive barrier down the center of the king-sized bed.</p>
+                                    <p>"It's... majestic," Alex said, standing back to admire their work, hands on his hips.</p>
+                                    <p>"It's necessary," Emma replied, though a small smile tugged at her lips. "Okay. Ground rules. The wall is sacred. It does not get breached for any reason short of a fire."</p>
+                                    <p>"Duly noted."</p>
+                                    <p>"Bathroom is downstairs. I'll use it first to get ready for bed. Then you."</p>
+                                    <p>"This feels very procedural," Alex noted. "I feel like I'm in a spy movie."</p>
+                                    <p>"Think of it as a roommate agreement with very high stakes," Emma said, grabbing her toiletry bag and pajamas—a sensible set of cotton shorts and a t-shirt—and heading downstairs.</p>
+                                    <p>When she returned, her face was scrubbed clean and she felt marginally more human. Alex was sitting on the floor, scrolling through his phone. He looked up, and for a fleeting second, something unreadable passed over his face—not a leer, but a simple, unguarded acknowledgment that she looked different. Softer.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-9">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 4 (Continued)</h1>
+                                <div class="text">
+                                    <p>"Your turn," she said, her voice a little quieter than she intended.</p>
+                                    <p>He nodded, grabbing his own bag and disappearing downstairs.</p>
+                                    <p>Emma climbed into her side of the bed, slipping under the covers and positioning herself as close to the edge as physically possible without falling off. She stared at the pillow wall, listening to the sound of the bathroom door closing, the water running. This was, without a doubt, the weirdest night of her life.</p>
+                                    <p><em>He's just a guy,</em> she told herself. <em>A clumsy, funny, surprisingly decent guy who is currently brushing his teeth twenty feet below you. Get a grip.</em></p>
+                                    <p>When Alex came back up, he was wearing a pair of grey sweatpants and a faded t-shirt from some band she didn't recognize. He moved quietly, turning off the main light so only the soft glow from the downstairs living room illuminated the loft.</p>
+                                    <p>"Okay?" he asked softly from his side of the wall.</p>
+                                    <p>"Okay," she whispered back.</p>
+                                    <p>He climbed into his side of the bed, the mattress dipping with his weight. The sheer size of the bed meant they weren't actually close, but his presence was a palpable thing in the dark. She could hear his breathing, slow and steady.</p>
+                                    <p>For a long time, neither of them spoke. The house creaked. Crickets sang their nightly chorus.</p>
+                                    <p>"Emma?" Alex's voice was a low rumble in the darkness.</p>
+                                    <p>"Yeah?"</p>
+                                    <p>"I really am sorry about your pants."</p>
+                                    <p>She laughed softly into her pillow. "I know. It's okay. They'll forever be known as my 'Airport Pants.'"</p>
+                                    <p>"Goodnight, Airport Pants."</p>
+                                    <p>"Goodnight, Coffee Catastrophe."</p>
+                                    <p>Silence fell again, but this time it was comfortable. As Emma drifted to sleep, she thought that maybe, just maybe, this wouldn't be the worst vacation ever.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                                       <!-- Chapter 5 -->
+                    <div class="page page-num-10">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 5: Breakfast Banter</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">Emma woke to the smell of coffee and the sound of sizzling. For a moment, she was disoriented, the unfamiliar ceiling and the faint scent of pine confusing her. Then it all came rushing back: the airport, the plane, the shuttle, Alex, The Great Wall of Pillows.</p>
+                                    <p>She peeked over the fortress. His side of the bed was empty, the sheets neatly straightened. The wall remained intact, a testament to his honor. A small, unexpected warmth bloomed in her chest.</p>
+                                    <p>She descended the stairs to find Alex in the kitchen, his back to her. He was humming off-key, expertly flipping a pancake in a pan. The small kitchen table was set for two with mismatched plates and mugs.</p>
+                                    <p>"Good morning," she said, her voice still rough with sleep.</p>
+                                    <p>He turned, a bright smile instantly lighting up his face. "Morning! I hope you're hungry. I found pancake mix, and I'm attempting bacon. I say 'attempting' because I have a history with open flames and pig products."</p>
+                                    <p>"It smells amazing," she said, and she meant it.</p>
+                                    <p>"Coffee's on the counter. Mugs are right there. It's... wait for it... a double-shot oat milk latte. Well, it's just drip coffee with oat milk, but the sentiment is there."</p>
+                                    <p>Emma laughed, pouring herself a cup. "The apology is officially accepted." She took a sip. It was perfect.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-11">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 5 (Continued)</h1>
+                                <div class="text">
+                                    <p>They sat down to breakfast, the morning sun streaming through the large windows. The awkwardness from the night before had melted away, replaced by a tentative, easy companionship.</p>
+                                    <p>"So, you can cook," Emma observed, cutting into a perfectly golden pancake.</p>
+                                    <p>"I have my moments. When I'm not causing culinary chaos," he said. "It's my one domestic skill. Well, that and I'm weirdly good at building pillow forts, as you've seen."</p>
+                                    <p>"The Great Wall stands strong," she confirmed with a nod. "So, what's the plan for today, Photography Student? Going to find your rustic inspiration?"</p>
+                                    <p>"That's the hope. I thought I'd hike down to the lake, scope out the town. What about the Adventurer? Any grand plans?"</p>
+                                    <p>"I think my grand plan was to sit on that porch with this book," she said, gesturing to the novel she'd brought down with her. "But a hike to the lake sounds... actually kind of nice."</p>
+                                    <p>Alex's eyes lit up. "Yeah? You'd be willing to venture forth with the Coffee Catastrophe?"</p>
+                                    <p>"Someone has to make sure you don't stumble into the lake," she teased. "Consider me your designated spotter."</p>
+                                    <p>"Deal."</p>
+                                    <p>They finished breakfast, and Emma insisted on washing the dishes while Alex packed a small backpack with water and snacks. As they worked side-by-side in the small kitchen, their hands brushing as they passed a wet plate to be dried, Emma felt a little jolt, a flicker of something more than just camaraderie. It was the simple, domestic normalcy of it all that felt so strangely intimate.</p>
+                                    <p><em>This is dangerous,</em> she thought, watching him carefully wrap the leftover pancakes. <em>This feels a little too much like a real vacation with a real... something.</em></p>
+                                    <p>But as she looked at his cheerful, focused face, she found she didn't mind the danger one bit.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 6 -->
+                    <div class="page page-num-12">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 6: The Unofficial Tour</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">The path to the lake was winding and dappled with sunlight, cutting through a dense forest of pine and birch. Alex had his camera out, frequently stopping to capture a mushroom, a twisted branch, or the way the light filtered through the canopy.</p>
+                                    <p>"Sorry," he said for the tenth time, crouching to get a low-angle shot of a patch of moss. "I get distracted."</p>
+                                    <p>"Don't apologize," Emma said, genuinely meaning it. Watching him work was fascinating. The clumsy, nervous flier was gone, replaced by a focused, artistic man with a keen eye. His movements were sure and steady when he held his camera. "It's nice to see someone so... passionate."</p>
+                                    <p>He looked up at her, his hazel eyes catching the light. "It's the only thing that makes my brain quiet down, you know?"</p>
+                                    <p>She did know. It was how she felt when she lost herself in a good book.</p>
+                                    <p>They eventually reached the lake, and the view was breathtaking. The water was a sheet of glass, reflecting the deep green of the surrounding hills and the brilliant blue of the sky. A small, weathered dock stretched out into the water.</p>
+                                    <p>"Wow," Emma breathed.</p>
+                                    <p>"Told you it was worth the hike," Alex said, his voice soft. He raised his camera and took a few shots of the landscape, then, almost shyly, turned the lens towards her. She was looking out at the water, a small, peaceful smile on her face.</p>
+                                    <p><em>Click.</em></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-13">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 6 (Continued)</h1>
+                                <div class="text">
+                                    <p>She turned at the sound. "Hey, no candid shots of the coffee-stained woman."</p>
+                                    <p>"Sorry," he said, not looking sorry at all. "It was a good moment. You looked... happy."</p>
+                                    <p>She felt a blush creep up her neck. "I am," she admitted.</p>
+                                    <p>They spent the next hour skipping stones and walking the perimeter of the lake. The conversation was easy, flowing from childhood memories to college majors to their favorite terrible movies. It felt like they were making up for lost time, cramming a lifetime of getting-to-know-you into a single morning.</p>
+                                    <p>Later, they wandered into the tiny town of Cedar Lake, which consisted of a general store, a post office, and a cozy-looking café called "The Perky Moose."</p>
+                                    <p>They decided to get lunch at the café. The bell above the door jingled as they entered, and a stout, elderly woman with a spectacular puff of white hair looked up from behind the counter.</p>
+                                    <p>"Welcome to The Perky Moose, dears! Sit anywhere you like," she chirped.</p>
+                                    <p>They chose a small table by the window. The woman, whose name tag read "Dottie," came over with menus. "Well, aren't you two just the cutest couple? Here for a little lakeside getaway?"</p>
+                                    <p>Emma's eyes widened. "Oh, we're not—"</p>
+                                    <p>"Fresh off the honeymoon, I can always tell," Dottie continued, completely ignoring Emma's protest. "That newlywed glow! Don't you worry, I'll bring you both a slice of my famous cherry pie, on the house. Gotta keep your energy up!" She winked outrageously and bustled away before they could get another word in.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-14">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 6 (Continued)</h1>
+                                <div class="text">
+                                    <p>They stared at each other across the table, and then simultaneously burst into laughter.</p>
+                                    <p>"Well," Alex said, wiping a tear from his eye. "I guess we're married now. I hope you like cherry pie, wifey."</p>
+                                    <p>"I do, as it happens, husband," Emma played along, her face aching from smiling. "But you should know, I leave my socks on the floor."</p>
+                                    <p>"A dealbreaker," Alex gasped in mock horror. "The marriage is off."</p>
+                                    <p>It was silly, but the shared joke, the secret smile they exchanged when Dottie brought them their pie, felt like another thread tying them together. They were in on it together, partners in this bizarre, accidental crime of mistaken identity.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 7 -->
+                    <div class="page page-num-15">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 7: Trail of Tears (and Laughter)</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">On their third day, they decided on a more ambitious hike—a trail that promised a stunning viewpoint from a cliffside overlooking the entire lake. The path was steeper and rockier than the one to the beach.</p>
+                                    <p>"Okay, Spotter," Alex said, gesturing grandly to the trail ahead. "Do your duty. Point out all the roots and rocks specifically designed to take me down."</p>
+                                    <p>"I'm on it," Emma said, falling into step behind him. "Root at ten o'clock! Slippery gravel zone ahead!"</p>
+                                    <p>They bantered their way up the first half of the trail. Alex, true to form, stumbled a few times, but always caught himself, often with a dramatic flourish that made Emma laugh.</p>
+                                    <p>The problem arose when they reached a narrow section of the path, with a steep drop-off on one side. Alex was in the lead, focusing on his footing. He stepped on a loose rock, and his ankle twisted with a sickeningly familiar sensation.</p>
+                                    <p>"Whoa—ah!" He cried out, lurching sideways towards the edge.</p>
+                                    <p>Emma's heart leaped into her throat. She lunged forward, grabbing the strap of his backpack and yanking him back towards the safety of the path. They stumbled together, landing in a heap on the soft earth, a tangle of limbs and adrenaline.</p>
+                                    <p>"Alex! Are you okay?" Emma asked, her voice frantic. She was half-pinned beneath him, her arms still wrapped around his torso.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-16">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 7 (Continued)</h1>
+                                <div class="text">
+                                    <p>He was breathing heavily, his face pale. "My ankle," he gritted out. "I think I rolled it. Again." He tried to push himself up, but winced in pain.</p>
+                                    <p>"Don't move," Emma ordered, her "planner" instincts kicking in. She carefully extracted herself, her hands gently running over his ankle. It was already starting to swell. "Okay. Okay, it's not broken, but it's a bad sprain. We need to get you back."</p>
+                                    <p>"How? I can't walk on this."</p>
+                                    <p>"Then I'll help you." Her voice was firm, leaving no room for argument. She helped him sit up against a tree, then slung both their backpacks over her own shoulders. "Now, put your arm around me. We're going to hop."</p>
+                                    <p>The journey down the mountain was slow and arduous. Alex leaned heavily on her, hopping on his good foot. Emma, for her small stature, was surprisingly strong, bearing most of his weight with a determined grimace. They had to stop frequently for him to rest.</p>
+                                    <p>"This is so embarrassing," Alex groaned during one such stop. "I'm supposed to be the guy, and you're carrying me down a mountain."</p>
+                                    <p>"Stop it," Emma said, handing him the water bottle. "There's no 'supposed to be.' You're hurt, I'm helping. That's it."</p>
+                                    <p>He looked at her, his expression a mixture of pain and something else—a deep, profound gratitude. "You're kind of amazing, you know that?"</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-17">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 7 (Continued)</h1>
+                                <div class="text">
+                                    <p>The simple, sincere compliment sent a wave of warmth through her that had nothing to do with the physical exertion. "And you're kind of heavy," she shot back, deflecting.</p>
+                                    <p>He laughed, a pained but genuine sound.</p>
+                                    <p>By the time they made it back to the cabin, they were both exhausted and sweaty. Emma helped him onto the sofa and immediately set about propping his ankle up on pillows and wrapping it with an ice pack from the freezer.</p>
+                                    <p>She was kneeling on the floor, carefully arranging the ice, when he went quiet.</p>
+                                    <p>"Emma," he said softly.</p>
+                                    <p>She looked up. His face was serious, his gaze intense.</p>
+                                    <p>"Thank you," he said, his voice low and earnest. "Really. You were a total badass back there."</p>
+                                    <p>She was suddenly hyper-aware of their proximity, of her hand still resting on his calf. The air in the room felt charged, thick with unspoken things. The playful banter was gone, replaced by a raw, electric tension.</p>
+                                    <p>Her eyes dropped to his lips for a fraction of a second.</p>
+                                    <p>His breath hitched.</p>
+                                    <p>The moment stretched, fragile and potent.</p>
+                                    <p>Then, Emma cleared her throat and stood up, breaking the spell. "Right. Well, don't get used to it. I'm not carrying your groceries." She busied herself with getting him some painkillers, her heart hammering against her ribs.</p>
+                                    <p><em>That was close,</em> she thought. <em>Too close.</em></p>
+                                    <p>But a part of her, a part that was growing louder every day, wished she hadn't pulled away at all.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 8 -->
+                    <div class="page page-num-18">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 8: Truth or Dare by the Fireplace</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">Alex's sprained ankle grounded them for the next two days. It put a pause on their adventures but amplified the forced proximity. They spent their time on the sofa, watching old movies, playing card games, and talking. The Great Wall of Pillows remained in the loft, a symbolic relic of a time when they were strangers.</p>
+                                    <p>On the second evening, a cool breeze rolled in, and Emma decided to light a fire in the stone fireplace. The flames crackled to life, casting a warm, dancing glow across the living room. Alex was on the sofa, his bandaged ankle propped up.</p>
+                                    <p>"This is nice," he said, watching her settle into the armchair opposite him with a blanket.</p>
+                                    <p>"It is," she agreed. The atmosphere was intimate, cozy. The world outside the cabin windows had ceased to exist.</p>
+                                    <p>"We've played Go Fish and War," Alex said. "I think it's time for something more advanced. Truth or Dare?"</p>
+                                    <p>Emma raised an eyebrow. "Are we twelve?"</p>
+                                    <p>"Indulge me. I'm an invalid. Truth or dare, Emma?"</p>
+                                    <p>She sighed, feigning exasperation. "Fine. Truth."</p>
+                                    <p>He leaned forward, his eyes glinting in the firelight. "What's the most embarrassing thing you've ever done to get a guy's attention?"</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-19">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 8 (Continued)</h1>
+                                <div class="text">
+                                    <p>She groaned. "That's your opener? Brutal." She thought for a moment. "Okay. In college, I found out my crush was in the astronomy club. So I joined, pretending to be super into nebulae. I spent a whole semester nodding sagely while people talked about redshift, just to be near him. He ended up dating the club president."</p>
+                                    <p>Alex threw his head back and laughed, a rich, full-bodied sound that made her stomach flutter. "That's not embarrassing, that's dedicated! I'm impressed."</p>
+                                    <p>"Your turn," she said, pointing a finger at him. "Truth or dare?"</p>
+                                    <p>"Truth."</p>
+                                    <p>"What are you most afraid of? And don't say 'plummeting from great heights.'"</p>
+                                    <p>His smile faded slightly. He looked into the fire, his expression turning thoughtful. "Being ordinary," he said after a long pause. "Just... getting a job, paying a mortgage, and having my photography become this boring hobby I used to be passionate about. Fading into the background. That terrifies me more than any airplane."</p>
+                                    <p>The honesty of his answer stunned her. It was so raw, so vulnerable. It was the core of him, the driven artist beneath the clumsy, funny exterior.</p>
+                                    <p>"That's not going to happen," she said, her voice soft but firm. "Your photos are... you see things differently, Alex. You won't be ordinary."</p>
+                                    <p>He looked at her, and the gratitude in his eyes was so deep it made her breath catch. "Your turn. Truth or dare?"</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-20">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 8 (Continued)</h1>
+                                <div class="text">
+                                    <p>The air was thick again. The fire popped.</p>
+                                    <p>"Dare," she whispered.</p>
+                                    <p>A slow, dangerous smile spread across his face. "I dare you... to come over here."</p>
+                                    <p>Her heart stopped, then kicked into a gallop. She held his gaze for a long moment, the challenge hanging in the air between them. Then, without breaking eye contact, she stood up, let the blanket fall, and walked the few steps to the sofa. She sat down next to him, their thighs not quite touching.</p>
+                                    <p>The space between them was electric.</p>
+                                    <p>"Truth or dare, Alex?" she asked, her voice barely audible.</p>
+                                    <p>"Dare," he breathed, his eyes locked on hers.</p>
+                                    <p>"I dare you to kiss me."</p>
+                                    <p>He didn't hesitate. He cupped her face with one hand, his touch incredibly gentle, and closed the small distance between them.</p>
+                                    <p>The first kiss was soft, a question. It was a slow, tentative exploration that sent sparks shooting through her entire nervous system. It tasted of cherry pie and woodsmoke and unspoken days of tension. Her hands came up to grip his shoulders, pulling him closer.</p>
+                                    <p>The kiss deepened, becoming more urgent, more sure. It was everything she hadn't known she was waiting for—a perfect, dizzying collision of want and need and the sheer, blissful rightness of it. His fingers tangled in her hair, and she melted against him, the world narrowing to this point, this man, this feeling.</p>
+                                    <p>When they finally broke apart, they were both breathless. He rested his forehead against hers, his eyes still closed.</p>
+                                    <p>"Wow," he whispered.</p>
+                                    <p>"Wow," she echoed, her mind reeling.</p>
+                                    <p>The Great Wall of Pillows, they both knew without saying a word, was now officially obsolete.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 9 -->
+                    <div class="page page-num-21">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 9: The First Night</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">What followed was a blur of sensation and whispered confessions. They didn't make it upstairs. The fire cast long, dancing shadows as they explored each other with a newfound hunger, their hands and lips mapping the territory they had only just been allowed to enter.</p>
+                                    <p>Clothes were shed in a trail from the sofa to the rug in front of the fireplace. The cool night air was a contrast to the heat of their skin. Emma marveled at the shift in him; the clumsy, joking man was gone, replaced by someone intensely focused, incredibly attentive. His touches were sure, his kisses reverent.</p>
+                                    <p>He traced the line of her collarbone with his lips. "You have no idea," he murmured against her skin, "how long I've wanted to do this."</p>
+                                    <p>"Since the coffee incident?" she teased, her voice shaky.</p>
+                                    <p>"Since you laughed on the plane," he confessed, his hazel eyes dark with desire. "I think I was a goner then."</p>
+                                    <p>His honesty undid her. She pulled him down for another searing kiss, losing herself in the feel of him, the weight of him, the rightness of it all. It was slow and thorough, a languid exploration that left them both trembling and breathless.</p>
+                                    <p>Later, wrapped in a blanket and each other, lying before the dying embers of the fire, a profound sense of peace settled over Emma. His arm was around her, her head on his chest, listening to the steady, strong beat of his heart.</p>
+                                    <p><em>This,</em> she thought. <em>This is what I was missing. This connection.</em></p>
+                                    <p>He pressed a kiss to her hair. "Stay," he whispered. It wasn't a question about the night; it was a question about everything.</p>
+                                    <p>She didn't answer with words. She just tightened her hold on him, nuzzling closer, and let her actions speak for her.</p>
+                                    <p>For the first time since she'd arrived, the cabin didn't feel like a place she was sharing. It felt like a place she belonged.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 10 -->
+                    <div class="page page-num-22">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 10: A New Rhythm</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">The dynamic in the cabin shifted completely. The next two days were a golden-hued dream. The "yours and mine" boundaries dissolved into "ours." They cooked together, tangled together on the sofa, and talked for hours about everything and nothing.</p>
+                                    <p>His ankle was healing, but they kept their adventures low-key. They drove to a nearby waterfall, and Alex took dozens of pictures, but now, half of them were of her—laughing as the mist caught her hair, squinting into the sun, looking back at him with a softness in her eyes that made his chest ache.</p>
+                                    <p>They had another intimate night, this time in the king-sized bed, with no wall in sight. It was just as intense, but sweeter, filled with the quiet confidence of a connection that was deepening by the hour. It was open-door, passionate, and profoundly emotional. He worshipped her with his hands and his mouth, and she gave herself over to the sensation completely, feeling seen and cherished in a way she never had before.</p>
+                                    <p>They lay in bed one morning, limbs entwined, sunlight streaming through the skylight.</p>
+                                    <p>"I can't believe we almost didn't do this," Emma murmured, tracing patterns on his chest. "Because of a stupid booking error."</p>
+                                    <p>"Best mistake of my life," Alex said, his voice rough with sleep and contentment. He tilted her chin up. "You're the best mistake of my life."</p>
+                                    <p>He kissed her, and it tasted like a future.</p>
+                                    <p>But as the end of the week loomed, a subtle anxiety began to creep in. They were living in a bubble, a perfect, isolated world. The real world, with its complications and distances, was waiting just outside.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 11 -->
+                    <div class="page page-num-23">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 11: The Incoming Call</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">It happened on their second-to-last day. They were in the kitchen, Emma washing strawberries, Alex drying. He was telling a funny story about his photography professor, and she was laughing, feeling utterly, perfectly happy.</p>
+                                    <p>His phone, sitting on the counter, buzzed. He glanced at it, and his smile faltered. The screen showed the caller ID: "Mom."</p>
+                                    <p>"Sorry, I should take this," he said, his tone shifting. "She's been worried about my 'rustic solitude.' Be right back."</p>
+                                    <p>He grabbed the phone and walked out onto the porch, closing the door behind him.</p>
+                                    <p>Emma continued washing the strawberries, humming to herself. A few minutes passed. She went to the door to ask if he wanted lemonade and paused with her hand on the knob. She could hear his voice, low and strained.</p>
+                                    <p>"...I know, Mom, I know. I'll figure it out... The internship is a huge opportunity, I get it... Yes, in the city... I know it's what Dad wants..."</p>
+                                    <p>Emma froze. <em>Internship. City. What Dad wants.</em> The words were like ice water.</p>
+                                    <p>His voice dropped even further, but she caught the next part clearly. "...I know it's not the artistic path, but it's stable... Look, it's complicated. There's someone here... No, it's not like that. It's just a fling, a vacation thing. It doesn't change anything. I'll be home Sunday and we'll talk about it then."</p>
+                                    <p><em>A fling. A vacation thing.</em></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-24">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 11 (Continued)</h1>
+                                <div class="text">
+                                    <p>The words slammed into her, knocking the air from her lungs. The happiness of the last few days shattered into a million sharp, painful pieces. She stumbled back from the door, her heart pounding a sick, frantic rhythm in her ears.</p>
+                                    <p><em>It doesn't change anything.</em></p>
+                                    <p>He came back inside a moment later, a forced smile on his face. "Sorry about that. Family stuff. Now, where were we with those strawberries?"</p>
+                                    <p>He stopped when he saw her face. She was pale, her arms wrapped tightly around herself.</p>
+                                    <p>"Emma? What's wrong?"</p>
+                                    <p>"Who was that?" she asked, her voice dangerously quiet.</p>
+                                    <p>"My mom. I told you."</p>
+                                    <p>"And what 'complication' were you talking about? What 'vacation thing' doesn't change anything?"</p>
+                                    <p>His face fell. "You... you heard that?"</p>
+                                    <p>"Enough," she said, the words trembling. "An internship? In the city? This was all just a... a <em>fling</em> to you before you go back to your real life? The life your dad wants for you?"</p>
+                                    <p>"Emma, no, that's not what I meant—"</p>
+                                    <p>"Then what did you mean, Alex?" Her voice rose, laced with hurt and betrayal. "You looked me in the eye, you... you made me feel... and this whole time you were just passing the time? I was your rustic distraction?"</p>
+                                    <p>"Stop it!" he said, his own frustration rising. "You're taking it out of context! I was just telling my mom what she wanted to hear! She doesn't get the photography thing, she thinks it's a phase! The internship is just a backup plan!"</p>
+                                    <p>"But you're taking it," she fired back. "You're going back to the city. And you called <em>us</em> a fling. That wasn't out of context, Alex. That was you defining what this is to the most important person in your life."</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-25">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 11 (Continued)</h1>
+                                <div class="text">
+                                    <p>The silence that followed was deafening. The cozy cabin felt like a cage.</p>
+                                    <p>"Maybe I was right at the beginning," she said, her voice cracking. "This was all a huge mistake." She turned and ran up the stairs, the sound of her footsteps echoing like gunshots.</p>
+                                    <p>"Emma, wait!" he called after her, but she didn't stop.</p>
+                                    <p>He stood alone in the kitchen, the silence pressing in on him. He had messed up. He had messed up catastrophically. In trying to placate his mother, he had destroyed the most real, beautiful thing that had ever happened to him.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 12 -->
+                    <div class="page page-num-26">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 12: Walls Go Back Up</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">Emma didn't come downstairs for the rest of the day. She packed her bag with mechanical precision, her tears falling silently onto the folded clothes. The memory of his touch, which had felt so loving just hours before, now felt like a brand of foolishness.</p>
+                                    <p>He tried to talk to her through the door, his voice pleading. "Emma, please. Let me explain. I'm an idiot. I was scared. I didn't mean it."</p>
+                                    <p>She didn't answer. The walls she had spent a lifetime building, the ones he had so carefully and wonderfully dismantled, were now back up, higher and stronger than ever.</p>
+                                    <p>The next morning, their last day, she came down early. She was dressed, her bag by the door. Alex was on the sofa, looking like he hadn't slept. The air was thick with unsaid apologies and suffocating regret.</p>
+                                    <p>"The shuttle comes in an hour," she said, her voice flat and empty.</p>
+                                    <p>"Emma, please," he begged, standing up. "Don't end it like this. What we had... it was real. It <em>is</em> real. I love you."</p>
+                                    <p>The words hung in the air, but they were too late. They felt like a desperate Hail Mary, not a sincere confession.</p>
+                                    <p>"You have a funny way of showing it," she said, not looking at him. "You have your internship. Your real life. Go live it."</p>
+                                    <p>"Don't do this," he whispered, his eyes shining with unshed tears. "Fight for this. Fight for us."</p>
+                                    <p>"There is no 'us,' Alex," she said, the finality in her voice breaking her own heart. "There was just a booking error."</p>
+                                    <p>The sound of the shuttle van pulling up the gravel drive was the saddest sound she had ever heard. She picked up her bag and walked out the door without a backward glance.</p>
+                                    <p>Alex stood in the empty cabin, watching the van disappear down the road, taking his heart with it. The silence was absolute. He was alone, just as he'd originally wanted. And it was utterly unbearable.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 13 -->
+                    <div class="page page-num-27">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 13: The Grand Gesture</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">The following week was the longest of Emma's life. Back in her apartment, everything felt grey and muted. She went through the motions of work and life, but she was just a shell. Her friends tried to cheer her up, but she couldn't bring herself to tell the whole, pathetic story. <em>I fell in love with a stranger in a week, and he thought I was a fling.</em></p>
+                                    <p>She missed him with a physical ache that surprised her. She missed his laugh, his stupid jokes, the way he looked at her when he thought she wasn't watching.</p>
+                                    <p>Four days after returning, a package arrived for her at work. It was a flat, rectangular box. With a sinking feeling, she opened it.</p>
+                                    <p>Inside was a beautiful, leather-bound photo album. The cover was embossed with the title: <em>When Strangers Stumble</em>.</p>
+                                    <p>With trembling hands, she opened it.</p>
+                                    <p>The first photo was the candid shot he'd taken of her at the lake, looking happy and peaceful. Beneath it, he had written: <em>The moment I started falling for you.</em></p>
+                                    <p>She turned the page. There were photos from their entire week. The two of them, arms slung around each other, making silly faces in front of The Perky Moose. A close-up of her hands, building the Great Wall of Pillows. A stunning shot of the waterfall, with her a small, joyful figure in the corner. A picture of them from the hike, just before he fell, both of them laughing.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-28">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 13 (Continued)</h1>
+                                <div class="text">
+                                    <p>But it was the last few pages that shattered her. They were photos she'd never seen. Her, asleep by the fire, the flames casting a golden glow on her face. Her, looking at <em>him</em> with so much love in her eyes it was unmistakable.</p>
+                                    <p>On the final page was a new photo. It was of Alex, sitting on the porch steps of the Cedar Lake cabin, looking tired and heartbroken. Beneath it, he had written:</p>
+                                    <p><em>This is what my world looks like without you in it. You were never a fling. You are the inspiration I was looking for. You are the real thing. I turned down the internship. My dad is pissed, my mom is confused, and I've never been more sure of anything in my life. I'm sorry. I was a coward. I'm not asking for a second chance. I'm asking for a first one—the real one, where I'm brave enough to choose you, and us, and this.</em></p>
+                                    <p><em>The gallery on Main Street wants to feature my "Cedar Lake" series. The opening is this Saturday at 7 p.m. I'll be there, hoping against hope that you will be too.</em></p>
+                                    <p><em>Yours,</em></p>
+                                    <p><em>Alex</em></p>
+                                    <p>Tears streamed down Emma's face, soaking the page. He had laid himself bare. He had chosen his art. He had chosen <em>her</em>.</p>
+                                    <p>The grand gesture wasn't a cliché. It was a confession, an apology, and a promise, all bound in leather.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 14 -->
+                    <div class="page page-num-29">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 14: The Talk</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">Emma's heart was in her throat as she stood outside the small, chic art gallery on Saturday night. She could see people inside, holding glasses of wine, mingling in front of large, framed photographs. And there, in the center, was Alex. He was wearing a dark blazer and looked handsome and nervous, his eyes constantly darting towards the door.</p>
+                                    <p>She took a deep breath and walked in.</p>
+                                    <p>He saw her immediately. The crowd seemed to part as he walked towards her, his gaze never leaving hers. They stopped a foot apart.</p>
+                                    <p>"You came," he breathed, his voice full of wonder and relief.</p>
+                                    <p>"I got your book," she said, her voice shaky. "It's beautiful."</p>
+                                    <p>"It's the truth," he said simply. "Everything I should have said on the porch, it's in there. I'm so sorry, Emma. I was terrified. Terrified of how I felt about you, terrified of disappointing my family. I said the stupidest thing I've ever said in my life, and I've said a lot of stupid things."</p>
+                                    <p>"I know," she whispered.</p>
+                                    <p>"I love you," he said, the words clear and strong this time, meant only for her. "It's fast and it's crazy, but it's true. I don't have a five-point itinerary for this, but I know I want to figure it out with you."</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="page page-num-30">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 14 (Continued)</h1>
+                                <div class="text">
+                                    <p>Emma looked at him—at his honest, hopeful, terrified face—and she saw the man who built pillow forts, who made her laugh, who saw the world in a beautiful way, and who looked at her like she was his entire world.</p>
+                                    <p>She reached out and took his hand, lacing her fingers through his. "I think," she said, a slow, genuine smile finally spreading across her face, "that's a pretty good place to start."</p>
+                                    <p>He pulled her into his arms, right there in the middle of the gallery, and kissed her. It wasn't a kiss of passion, but of promise. Of a future. The small crowd around them erupted into soft applause, but they didn't notice. They were the only two people in the world.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter 15 -->
+                    <div class="page page-num-31">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Chapter 15: A New Beginning</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">They didn't stay long at the gallery. They left hand-in-hand, walking through the city streets, talking for hours. They talked about their fears, their hopes, the logistics of dating when they lived an hour apart. It was messy and complicated and real.</p>
+                                    <p>But the foundation they had built in that cabin was strong. It was built on laughter, shared adventures, and a connection that had proven resilient enough to survive a stumble.</p>
+                                    <p>He walked her to her door, just as he had on their first "date" back from the lake.</p>
+                                    <p>"So," he said, smiling down at her. "Can I take you out on a proper date next weekend? No double-bookings, no sprained ankles. Just dinner."</p>
+                                    <p>"I'd like that," Emma said, smiling back. "But just so you know, my expectations are very high. You set the bar at 'rescued from a mountainside.'"</p>
+                                    <p>He laughed, that warm, wonderful sound she had missed so much. "No pressure." He leaned in and kissed her goodnight, a soft, lingering kiss that held the promise of all the kisses to come.</p>
+                                    <p>As she closed her door, Emma felt a sense of rightness settle over her. This wasn't the end of a vacation fling. It was the beginning of their story.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Epilogue -->
+                    <div class="page page-num-32">
+                        <div class="pages-content">
+                            <div class="content-inner">
+                                <h1>Epilogue: Six Months Later</h1>
+                                <div class="text">
+                                    <p class="chapter-begin">Emma heard the key in the lock of her apartment door. She smiled, not looking up from her book.</p>
+                                    <p>"Hey, I'm home!" Alex's voice called out.</p>
+                                    <p>"In here!"</p>
+                                    <p>He came into the living room, dropping his camera bag by the door. He walked over to the sofa, leaned down, and kissed her, a proper hello kiss that still made her toes curl.</p>
+                                    <p>"Good day?" she asked, putting her book aside.</p>
+                                    <p>"The best. I just sold two more prints from the Cedar Lake series." He held out a paper cup to her. "I come bearing gifts."</p>
+                                    <p>She took it. It was a coffee. A double-shot oat milk latte.</p>
+                                    <p>She burst out laughing. "You're never going to let me forget that, are you?"</p>
+                                    <p>"Never," he said, his eyes twinkling as he sat down beside her, pulling her into his side. "It's the best mistake I ever made. It led me to you."</p>
+                                    <p>She took a sip of the coffee, then leaned her head on his shoulder, breathing in the familiar, comforting scent of him. The apartment was filled with his things now—his photos on her walls, his favorite mug in her cupboard, his chaotic, wonderful energy woven into the fabric of her once-meticulous life.</p>
+                                    <p>They had stumbled, literally and figuratively. They had built walls and torn them down. They had faced the real world and chosen each other, day after day.</p>
+                                    <p>And as Emma sat there, wrapped in the arms of the man who had turned a booking error into the love of her life, she knew with absolute certainty that sometimes, the best adventures are the ones you never see coming.</p>
+                                    <p style="text-align: center; margin-top: 40px; font-style: italic; font-family: 'Playfair Display', serif;">The End</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+     
+
+    <script>
+        $(document).ready(function() {
+            let bookInitialized = false;
+            let bookOpen = false;
+            
+            // Initialize the book
+            function initializeBook() {
+                $('#pages').turn({
+                    width: 800,
+                    height: 560,
+                    elevation: 50,
+                    gradients: true,
+                    autoCenter: false,
+                    duration: 800
+                });
+                bookInitialized = true;
+            }
+            
+            // Open book with animation
+            function openBook() {
+                if (bookOpen) return;
+                
+                // Add open class to cover for animation
+                $('#bookCover').addClass('open');
+                
+                // Show pages container after a delay
+                setTimeout(function() {
+                    $('#pagesContainer').addClass('open');
+                    initializeBook();
+                    bookOpen = true;
+                    
+                    // Show close button
+                    $('#closeBook').addClass('visible');
+                    
+                    // Show page turn instructions
+                    $('#pageTurnInstructions').show();
+                }, 800);
+            }
+            
+            // Close book with animation
+            function closeBook() {
+                if (!bookOpen) return;
+                
+                // Hide pages container
+                $('#pagesContainer').removeClass('open');
+                
+                // Remove open class from cover for animation
+                $('#bookCover').removeClass('open');
+                
+                // Hide close button
+                $('#closeBook').removeClass('visible');
+                
+                // Hide page turn instructions
+                $('#pageTurnInstructions').hide();
+                
+                // Reset book to first page
+                if (bookInitialized) {
+                    $('#pages').turn('page', 1);
+                }
+                
+                bookOpen = false;
+            }
+            
+            // Cover click to open book
+            $('#bookCover').on('click', function() {
+                openBook();
+            });
+            
+            $('#openBook').on('click', function(e) {
+                e.stopPropagation();
+                openBook();
+            });
+            
+            // Close book button
+            $('#closeBook').on('click', function() {
+                closeBook();
+            });
+            
+            // Keyboard navigation
+            $(document).keydown(function(e) {
+                if (!bookInitialized || !bookOpen) return;
+                
+                if (e.keyCode == 37) { // Left arrow
+                    $('#pages').turn('previous');
+                } else if (e.keyCode == 39) { // Right arrow
+                    $('#pages').turn('next');
+                } else if (e.keyCode == 27) { // Escape key
+                    closeBook();
+                }
+            });
+            
+            // Theme toggle
+            $('#themeToggle').on('click', function() {
+                $('body').toggleClass('dark-mode');
+                $(this).text($('body').hasClass('dark-mode') ? '☀️ Light Mode' : '🌙 Dark Mode');
+            });
+            
+            // Handle window resize
+            $(window).resize(function() {
+                if (bookInitialized && bookOpen) {
+                    $('#pages').turn('size', $('#pages').parent().width(), $('#pages').parent().height());
+                }
+            });
+            
+            // Initially hide page turn instructions
+            $('#pageTurnInstructions').hide();
+        });
+    </script>
+</body>
+</html>
